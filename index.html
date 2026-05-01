@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trigonometry I Formula Quiz</title>
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Roboto+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --bg: #f4f7f6;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 600px;
+            position: relative;
+            text-align: center;
+        }
+
+        #timer {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: var(--primary);
+            background: #eef2f7;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        .hidden { display: none !important; }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background-color: #357abd;
+            transform: translateY(-2px);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .option-card {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .option-card:hover {
+            border-color: var(--primary);
+            background: #f0f7ff;
+        }
+
+        .option-card.formula-text {
+            font-size: 1.2rem;
+            font-family: 'serif';
+            font-style: italic;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            font-weight: 600;
+            min-height: 1.5em;
+        }
+
+        .correct { color: var(--success); }
+        .wrong { color: var(--error); }
+
+        svg {
+            max-width: 150px;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="timer" class="hidden">00:00</div>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+        <h1>Trigonometry I Master</h1>
+        <p>Test your knowledge on Sine Rule, Cosine Rule, and Area Formulas!</p>
+        <button onclick="startGame()">Start Quiz</button>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="hidden">
+        <h2 id="question-text">Question Label</h2>
+        <div id="options" class="options-grid"></div>
+        <div id="feedback" class="feedback"></div>
+        <button id="next-btn" class="hidden" onclick="nextQuestion()">Next Question</button>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="hidden">
+        <h2>Quiz Completed!</h2>
+        <p id="final-time"></p>
+        <p id="final-score"></p>
+        <button onclick="location.reload()">Try Again</button>
+    </div>
+</div>
+
+<!-- Sound Effect -->
+<audio id="bling-sound" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+
+<script>
+    let currentQuestion = 0;
+    let score = 0;
+    let startTime;
+    let timerInterval;
+
+    const questions = [
+        // Question 1: Sine Rule Formula
+        {
+            text: "Which is the correct Sine Rule formula?",
+            options: [
+                { text: "a / sin A = b / sin B", correct: true },
+                { text: "a² = b² + c² - 2bc cos A", correct: false },
+                { text: "Area = ½ ab sin C", correct: false },
+                { text: "sin²θ + cos²θ = 1", correct: false }
+            ],
+            type: "text"
+        },
+        // Question 2: Cosine Rule Formula
+        {
+            text: "Which is the correct Cosine Rule formula?",
+            options: [
+                { text: "a / sin A = b / sin B", correct: false },
+                { text: "a² = b² + c² - 2bc cos A", correct: true },
+                { text: "Area = ½ ab sin C", correct: false },
+                { text: "tan θ = opp / adj", correct: false }
+            ],
+            type: "text"
+        },
+        // Question 3: Area Formula
+        {
+            text: "Which is the correct formula for the Area of a Triangle?",
+            options: [
+                { text: "Area = ½ base × height", correct: false },
+                { text: "Area = ½ ab cos C", correct: false },
+                { text: "Area = ½ ab sin C", correct: true },
+                { text: "a² + b² = c²", correct: false }
+            ],
+            type: "text"
+        },
+        // Question 4: Pick Triangle for Sine Rule
+        {
+            text: "Pick the triangle where you should use the Sine Rule (find missing side/angle):",
+            options: [
+                { type: "svg", rule: "sine", correct: true, label: "Two angles and one side (AAS)" },
+                { type: "svg", rule: "cosine", correct: false, label: "Three sides given (SSS)" },
+                { type: "svg", rule: "area", correct: false, label: "Two sides and included angle (SAS)" },
+                { type: "svg", rule: "right", correct: false, label: "Right-angled triangle" }
+            ]
+        },
+        // Question 5: Pick Triangle for Cosine Rule
+        {
+            text: "Pick the triangle where you should use the Cosine Rule to find the missing side:",
+            options: [
+                { type: "svg", rule: "sine", correct: false, label: "Two angles given" },
+                { type: "svg", rule: "cosine", correct: true, label: "Two sides and included angle (SAS)" },
+                { type: "svg", rule: "area", correct: false, label: "Two sides and included angle (Area focus)" },
+                { type: "svg", rule: "right", correct: false, label: "Right-angled triangle" }
+            ]
+        },
+        // Question 6: Pick Triangle for Area Formula
+        {
+            text: "Pick the triangle best suited for the formula: Area = ½ ab sin C",
+            options: [
+                { type: "svg", rule: "sine", correct: false },
+                { type: "svg", rule: "cosine_sss", correct: false },
+                { type: "svg", rule: "area", correct: true },
+                { type: "svg", rule: "wrong_sas", correct: false }
+            ]
+        }
+    ];
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        document.getElementById('timer').classList.remove('hidden');
+        
+        startTime = Date.now();
+        timerInterval = setInterval(updateTimer, 1000);
+        showQuestion();
+    }
+
+    function updateTimer() {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+        const secs = (elapsed % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = `${mins}:${secs}`;
+    }
+
+    function showQuestion() {
+        const q = questions[currentQuestion];
+        document.getElementById('question-text').innerText = q.text;
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('next-btn').classList.add('hidden');
+
+        q.options.forEach((opt, idx) => {
+            const card = document.createElement('div');
+            card.className = 'option-card';
+            
+            if (q.type === 'text') {
+                card.classList.add('formula-text');
+                card.innerText = opt.text;
+            } else {
+                card.innerHTML = getTriangleSVG(opt.rule || 'default') + `<small style="margin-top:5px; color:#666">${opt.label || ''}</small>`;
+            }
+
+            card.onclick = () => checkAnswer(idx);
+            optionsDiv.appendChild(card);
+        });
+    }
+
+    function getTriangleSVG(type) {
+        const base = `<svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M 10 70 L 90 70 L 50 10 Z" fill="none" stroke="black" stroke-width="2"/>`;
+        
+        const labels = {
+            sine: `<text x="15" y="65" font-size="8">40°</text><text x="70" y="65" font-size="8">60°</text><text x="45" y="78" font-size="8">x</text>`,
+            cosine: `<text x="25" y="40" font-size="8">8cm</text><text x="60" y="40" font-size="8">10cm</text><text x="42" y="65" font-size="8">45°</text>`,
+            cosine_sss: `<text x="25" y="40" font-size="8">5</text><text x="65" y="40" font-size="8">7</text><text x="45" y="78" font-size="8">9</text>`,
+            area: `<text x="25" y="40" font-size="8">a</text><text x="65" y="40" font-size="8">b</text><text x="43" y="65" font-size="8">C</text>`,
+            right: `<path d="M 80 70 L 80 60 L 90 60" fill="none" stroke="black" stroke-width="1"/><text x="80" y="55" font-size="8">90°</text>`,
+            wrong_sas: `<text x="25" y="40" font-size="8">a</text><text x="75" y="65" font-size="8">30°</text><text x="45" y="78" font-size="8">b</text>`
+        };
+
+        return base + (labels[type] || "") + `</svg>`;
+    }
+
+    function checkAnswer(idx) {
+        const q = questions[currentQuestion];
+        const feedback = document.getElementById('feedback');
+        const cards = document.querySelectorAll('.option-card');
+
+        // Disable all cards
+        cards.forEach(c => c.style.pointerEvents = 'none');
+
+        if (q.options[idx].correct) {
+            score++;
+            feedback.innerText = "Correct! ✨";
+            feedback.className = "feedback correct";
+            
+            // Confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            // Sound
+            document.getElementById('bling-sound').play();
+        } else {
+            const correctOpt = q.options.find(o => o.correct);
+            let correctMsg = q.type === 'text' ? correctOpt.text : "the highlighted triangle";
+            feedback.innerHTML = `<span class="wrong">Wrong!</span> Correct answer: ${correctMsg}`;
+            feedback.className = "feedback";
+            
+            // Highlight correct one
+            cards.forEach((c, i) => {
+                if (q.options[i].correct) c.style.borderColor = "var(--success)";
+            });
+        }
+
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            showQuestion();
+        } else {
+            endGame();
+        }
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('timer').classList.add('hidden');
+
+        const finalTime = document.getElementById('timer').innerText;
+        document.getElementById('final-time').innerText = `Time Taken: ${finalTime}`;
+        document.getElementById('final-score').innerText = `Score: ${score} / ${questions.length}`;
+    }
+</script>
+
+</body>
+</html>
